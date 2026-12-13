@@ -1,0 +1,124 @@
+{
+  "unit": "mm",
+  "scope": "both",
+  "body_gap": 0.25,
+  "pad_gap": 0.15,
+  "edge_gap": 0.2,
+  "outline": [
+    [
+      0,
+      0
+    ],
+    [
+      12,
+      0
+    ],
+    [
+      12,
+      8
+    ],
+    [
+      0,
+      8
+    ]
+  ],
+  "parts": [
+    {
+      "ref": "U1",
+      "layer": 1,
+      "center": [
+        3,
+        4
+      ],
+      "body": [
+        3,
+        3
+      ],
+      "pins": [
+        {
+          "n": "1",
+          "net": "VDD",
+          "x": 4.4,
+          "y": 4,
+          "shape": [
+            "RECT",
+            0.6,
+            0.35
+          ]
+        }
+      ]
+    },
+    {
+      "ref": "C1",
+      "layer": 1,
+      "center": [
+        6,
+        4.2
+      ],
+      "body": [
+        1,
+        0.5
+      ],
+      "rot": 90,
+      "pins": [
+        {
+          "n": "1",
+          "net": "VDD",
+          "x": 6,
+          "y": 3.8,
+          "shape": [
+            "RECT",
+            0.5,
+            0.45
+          ]
+        }
+      ]
+    },
+    {
+      "ref": "C2",
+      "layer": 2,
+      "center": [
+        3,
+        4
+      ],
+      "body": [
+        1,
+        0.5
+      ],
+      "pins": []
+    }
+  ],
+  "goals": [
+    {
+      "kind": "pin_distance",
+      "pins": [
+        "U1.1",
+        "C1.1"
+      ],
+      "target": 1.25,
+      "limit": 2,
+      "weight": 3
+    },
+    {
+      "kind": "align_y",
+      "refs": [
+        "U1",
+        "C1"
+      ],
+      "target": 0.15
+    },
+    {
+      "kind": "gap",
+      "refs": [
+        "U1",
+        "C1"
+      ],
+      "target": 1
+    },
+    {
+      "kind": "hpwl",
+      "net": "VDD",
+      "target": 2
+    }
+  ]
+}

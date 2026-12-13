@@ -1,0 +1,122 @@
+{
+  "unit": "mm",
+  "nets": [
+    "CLK"
+  ],
+  "limits": {
+    "acute": 0
+  },
+  "objectives": [
+    "length_mm",
+    "vias",
+    "near_right"
+  ],
+  "candidates": [
+    {
+      "name": "A",
+      "revision": "A",
+      "checks": {
+        "revision": "A",
+        "drc": "passed",
+        "failed_items": 0,
+        "violations": 0,
+        "ratlines": 0,
+        "connected": true
+      },
+      "lines": [
+        {
+          "layer": "1",
+          "net": "CLK",
+          "width": 0.14,
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              1,
+              1
+            ],
+            [
+              9,
+              1
+            ],
+            [
+              10,
+              0
+            ]
+          ]
+        }
+      ],
+      "vias": []
+    },
+    {
+      "name": "B",
+      "revision": "B",
+      "checks": {
+        "revision": "B",
+        "drc": "passed",
+        "failed_items": 0,
+        "violations": 0,
+        "ratlines": 0,
+        "connected": true
+      },
+      "lines": [
+        {
+          "layer": "1",
+          "net": "CLK",
+          "width": 0.14,
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              2,
+              2
+            ],
+            [
+              8,
+              2
+            ],
+            [
+              10,
+              0
+            ]
+          ]
+        }
+      ],
+      "vias": []
+    },
+    {
+      "name": "C",
+      "revision": "C",
+      "checks": {
+        "revision": "C",
+        "drc": "failed",
+        "failed_items": 0,
+        "violations": 1,
+        "ratlines": 0,
+        "connected": true
+      },
+      "lines": [
+        {
+          "layer": "1",
+          "net": "CLK",
+          "width": 0.14,
+          "points": [
+            [
+              0,
+              0
+            ],
+            [
+              10,
+              0
+            ]
+          ]
+        }
+      ],
+      "vias": []
+    }
+  ]
+}
