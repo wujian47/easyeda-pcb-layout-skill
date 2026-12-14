@@ -2,6 +2,12 @@
 
 面向嘉立创 EDA 专业版的 PCB 布局、布线与审查 Skill。可以在有 EDA Agent 或 Run API Gateway 的客户端里检查工程，也可以只用本地数据离线分析。
 
+## 案例 · 四层 SATA SSD
+
+**飞线为 0，为什么还有 3 块地铜未连接？** 这块板移除部分散热孔后，主控下方的铜区失去了接地路径。补入两个对称的接地孔后，原生 DRC 和飞线均为 0。查看[孔位选择、NAND 参考铜变化与验证边界](references/sata-ssd.md)。
+
+[![四层 SATA SSD 修复后的整板图，点击查看主控局部与检查过程](assets/sata-ssd/board.png)](references/sata-ssd.md)
+
 ## 开始使用
 
 支持 Agent Skills 的客户端可将本仓库克隆到技能目录下，保留文件夹名 `easyeda-pcb-layout`。入口是 [SKILL.md](SKILL.md)。要操作已打开的 PCB，客户端还需要能调用本机的 EDA 后端。接入方式见 [EDA Agent 与网关](references/gateway.md) 和 [DeepSeek、GLM 等客户端](references/portable.md)。
