@@ -1,6 +1,6 @@
 # EasyEDA PCB Layout
 
-面向嘉立创 EDA 专业版的 PCB 布局、布线与审查 Skill。可以在有 EDA Agent 或 Run API Gateway 的客户端里检查工程，也可以只用本地数据离线分析。建议搭配嘉立创eda agent这个插件使用。
+面向嘉立创 EDA 专业版的 PCB 布局、布线与审查 Skill。可以在有 EDA Agent 或 Run API Gateway 的客户端里检查工程，也可以只用本地数据离线分析。建议搭配嘉立创eda agent这个插件使用。有什么问题和做的不好的地方欢迎大家提pr。
 
 ## 案例 · 四层 SATA SSD
 
