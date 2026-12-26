@@ -4,9 +4,9 @@
 
 ## 案例 · 四层 SATA SSD
 
-[查看孔位选择、布线优化前后对比和待测项目](references/sata-ssd.md)
+[查看接地孔选位、布线优化和 418 个过孔的扩孔复核](references/sata-ssd.md)
 
-[![四层 SATA SSD 优化后的整板图，顶部为 SATA 接口，右侧为主控，下方为两颗 NAND](assets/sata-ssd/board.png)](references/sata-ssd.md)
+[![四层 SATA SSD 扩孔后的整板图，顶部为 SATA 接口，右侧为主控，下方为两颗 NAND](assets/sata-ssd/board.png)](references/sata-ssd.md)
 
 ## 开始使用
 
