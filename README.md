@@ -4,7 +4,7 @@
 
 ## 案例 · 四层 SATA SSD
 
-[查看接地孔选位、布线优化和 418 个过孔的扩孔复核](references/sata-ssd.md)
+[JLC04101H-3313 叠层顺序（1.0 mm）](references/sata-ssd.md#叠层顺序) · [接地孔选位、布线优化和 418 个过孔的扩孔复核](references/sata-ssd.md)
 
 [![四层 SATA SSD 扩孔后的整板图，顶部为 SATA 接口，右侧为主控，下方为两颗 NAND](assets/sata-ssd/board.png)](references/sata-ssd.md)
 
