@@ -18,6 +18,39 @@
 | `easyeda pcb check` | 几何和可制造性辅助筛查，查具体问题再回到真实铜形。 |
 | `easyeda pcb drc --json` | 在目标 PCB 处于前台时跑原生检查，同时查退出状态、`passed` 和 `nativeResult`。无结论或超时保留原始结果，核对前台和计算状态，避免循环重试。 |
 
+### 从原理图生成 PCB
+
+以下是嘉立创专业版 4.1.148 和 EasyEDA Agent 1.21 的实作经验。先查当前客户端支持的命令、当前文件所属的板及读写范围。只读任务跳过切换、转板、修改、重铺和保存。
+
+1. 在对应图页和 PCB 分别取得网表。本次扩展 API 的 `sch_Netlist.getNetlist('JLCEDA')` 和 `pcb_Net.getNetlist('JLCEDA')` 返回 JSON 文本，可在本地按原样保存。先用独立引脚表验证多部件分组，避免把显示后缀写进基础位号。
+2. 有转板授权时，先核对板与原理图的关联及目标 PCB 现状。用本机支持的“从原理图导入变更”流程。已布线的板先看差异，保留用户修改。回执不完整时，先查目标端的实际器件、引脚、焊盘和网络，不因 `verified=false` 或超时再次全量导入。
+3. 对照原生网表和实体焊盘。若当前版本提供下列接口，可在核对过目标的 PCB 上读取编号焊盘。接入层负责校验工程及文档、等待加载完成和检查结果完整性。示例只读，不包含写入动作。
+
+```js
+const parts = eda.pcb_PrimitiveComponent
+const pads = []
+for (const part of await parts.getAll()) {
+  const ref = part.getState_Designator()
+  const list = await parts.getAllPinsByPrimitiveId(part.getState_PrimitiveId())
+  if (!list) throw Error('未取得焊盘 ' + ref)
+  for (const p of list) {
+    const pin = p.getState_PadNumber()
+    if (pin === '') continue
+    if (pin == null) throw Error('焊盘编号字段缺失 ' + ref)
+    pads.push({
+      ref, pin: String(pin),
+      id: p.getState_PrimitiveId(),
+      net: p.getState_Net() ?? null
+    })
+  }
+}
+return pads
+```
+
+4. 分开查启用铜层、`pcb_Layer.getStackup()` 的物理表和正在生效的间距规则。读不到物理表时保留未知。若已授权改叠层，写入未生效时可在当前 PCB 的图层管理器里查看物理堆叠、重新选择已确认的预设，再独立回读。不要更改全局默认。保存重开后核对叠层、规则和几何，重算换层长度及受影响的差分与回流。
+
+上述数据可在本地交给[转板与物理叠层检查](pcb-tools.md#转板与物理叠层)。若 API 对空网和读取失败返回相同值，先用另一种证据区分。无法区分时保留缺失项。
+
 ## Run API Gateway
 
 ### 绑定窗口和文档

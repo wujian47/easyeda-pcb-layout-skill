@@ -1,0 +1,76 @@
+{
+  "revision": "synthetic-transfer-1",
+  "intent": {
+    "U1": {"A1": "LINK", "A2": "GND", "B1": ""},
+    "J1": {"1": "LINK", "SH": "GND"}
+  },
+  "schematic": {
+    "projectId": "demo",
+    "components": {
+      "chip": {
+        "props": {"Unique ID": "chip", "Designator": "U1", "Footprint": "demo-bga", "Convert to PCB": "yes", "Add into BOM": "yes"},
+        "pinInfoMap": {
+          "A1": {"number": "A1", "net": "LINK"},
+          "A2": {"number": "A2", "net": "GND"},
+          "B1": {"number": "B1", "net": ""}
+        }
+      },
+      "port": {
+        "props": {"Unique ID": "port", "Designator": "J1", "Footprint": "demo-connector", "Convert to PCB": "yes", "Add into BOM": "no"},
+        "pinInfoMap": {
+          "1": {"number": "1", "net": "LINK"},
+          "SH": {"number": "SH", "net": "GND"}
+        }
+      }
+    }
+  },
+  "pcb": {
+    "projectId": "demo",
+    "components": {
+      "port": {
+        "props": {"Unique ID": "port", "Designator": "J1", "Footprint": "demo-connector", "Convert to PCB": "yes", "Add into BOM": "no"},
+        "pinInfoMap": {
+          "SH": {"number": "SH", "net": "GND"},
+          "1": {"number": "1", "net": "LINK"}
+        }
+      },
+      "chip": {
+        "props": {"Unique ID": "chip", "Designator": "U1", "Footprint": "demo-bga", "Convert to PCB": "yes", "Add into BOM": "yes"},
+        "pinInfoMap": {
+          "A1": {"number": "A1", "net": "LINK"},
+          "B1": {"number": "B1", "net": ""},
+          "A2": {"number": "A2", "net": "GND"}
+        }
+      }
+    }
+  },
+  "pads": [
+    {"ref": "U1", "pin": "A1", "id": "p1", "net": "LINK"},
+    {"ref": "U1", "pin": "A2", "id": "p2", "net": "GND"},
+    {"ref": "U1", "pin": "B1", "id": "p3", "net": ""},
+    {"ref": "J1", "pin": "1", "id": "p1", "net": "LINK"},
+    {"ref": "J1", "pin": "SH", "id": "tab-left", "net": "GND"},
+    {"ref": "J1", "pin": "SH", "id": "tab-right", "net": "GND"}
+  ],
+  "pad_counts": {"J1": {"SH": 2}},
+  "active_copper": [1, 2, 15, 16, 17, 18],
+  "expected_order": [1, 15, 16, 17, 18, 2],
+  "expected_gaps_mm": [0.0994, 0.55, 0.1088, 0.55, 0.0994],
+  "gap_tolerance_mm": 0.0001,
+  "stackup": {
+    "unit": "mm",
+    "layers": [
+      {"kind": "copper", "layerId": 1, "zIndex": 1, "thickness": 0.035},
+      {"kind": "dielectric", "zIndex": 2, "thickness": 0.0994},
+      {"kind": "copper", "layerId": 15, "zIndex": 3, "thickness": 0.0152},
+      {"kind": "dielectric", "zIndex": 4, "thickness": 0.55},
+      {"kind": "copper", "layerId": 16, "zIndex": 5, "thickness": 0.0152},
+      {"kind": "dielectric", "zIndex": 6, "thickness": 0.1088},
+      {"kind": "copper", "layerId": 17, "zIndex": 7, "thickness": 0.0152},
+      {"kind": "dielectric", "zIndex": 8, "thickness": 0.55},
+      {"kind": "copper", "layerId": 18, "zIndex": 9, "thickness": 0.0152},
+      {"kind": "dielectric", "zIndex": 10, "thickness": 0.0994},
+      {"kind": "copper", "layerId": 2, "zIndex": 11, "thickness": 0.035}
+    ]
+  }
+}

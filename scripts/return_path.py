@@ -27,6 +27,29 @@ def pieces(geom):
     return [p for g in getattr(geom, "geoms", []) for p in pieces(g)]
 
 
+def band_gaps(uncovered, center_gaps, alternate):
+    """Locate connected areas of unsupported trace copper, including edge-only gaps."""
+    todo = [uncovered]
+    rows = []
+    while todo:
+        piece = todo.pop()
+        if piece.is_empty or piece.area <= EPS:
+            continue
+        if piece.geom_type != "Polygon":
+            todo.extend(getattr(piece, "geoms", ()))
+            continue
+        rows.append(
+            dict(
+                area_mm2=piece.area,
+                bounds_mm=piece.bounds,
+                sample_mm=piece.representative_point().coords[0],
+                edge_only=piece.intersection(center_gaps).length <= EPS,
+                alternate_mm2=None if alternate is None else piece.intersection(alternate).area,
+            )
+        )
+    return sorted(rows, key=lambda row: (-row["area_mm2"], row["bounds_mm"]))
+
+
 def analyze(d, base=None):
     from pcb_geometry import polygon
     from shapely import from_wkb
@@ -98,15 +121,17 @@ def analyze(d, base=None):
         fallback = alt.get(lid)
         require(fallback not in (lid, primary), "alternate reference must be distinct")
         other = copper(fallback) if fallback is not None else None
-        area = frac = None
+        area = frac = regions = None
         if any(width is None for _, _, width in segments):
             missing.append(f"{net}@{lid}: missing trace width")
         else:
             band = unary_union(
                 [LineString([a, b]).buffer(width / 2, quad_segs=16) for a, b, width in segments]
             )
-            area = band.difference(plane).area
+            uncovered = band.difference(plane)
+            area = uncovered.area
             frac = 1 - area / band.area
+            regions = band_gaps(uncovered, gap, other)
         if gap.length > EPS or (area is not None and area > EPS):
             alerts.append(f"{net}@{lid}: uncovered copper")
         found.append(
@@ -120,6 +145,7 @@ def analyze(d, base=None):
                 longest_gap_mm=spans[0].length if spans else 0,
                 uncovered_band_mm2=area,
                 band_fraction_covered=frac,
+                band_gaps=regions,
                 alternate=fallback,
                 gaps=[
                     dict(
@@ -134,20 +160,52 @@ def analyze(d, base=None):
             )
         )
 
-    # Transitions are explicitly declared, or inferred from coincident via centers.
+    # Each via can serve many transitions. Never share results across board reads.
+    @lru_cache(None)
+    def ring_contact(lid, center_xy, radius, drill_radius):
+        pt = Point(center_xy)
+        ring = pt.buffer(radius).difference(pt.buffer(drill_radius))
+        return ring.intersection(copper(lid)).area > EPS
+
+    # Coincident traces outside a blind/buried via's accessible layers do not join it.
     vias = d.get("vias", [])
     transitions = list(d.get("transitions", []))
-    if "transitions" not in d:
-        for via in vias:
-            net = via.get("net")
-            point = Point(xy(via, k))
-            layers = [
-                lid for (n, lid), path in geometric.items() if n == net and path.distance(point) < 1e-5
-            ]
-            if len(layers) == 2:
-                transitions.append({"net": net, "at": via, "from": layers[0], "to": layers[1]})
-            elif len(layers) > 2:
-                missing.append(f"{net}: specify multi-branch transitions")
+    explicit = "transitions" in d
+    signal_sites = defaultdict(list)
+    signal_nets = {net for net, _ in geometric}
+    for via in vias:
+        net = via.get("net")
+        if net not in signal_nets:
+            continue
+        point = Point(xy(via, k))
+        allowed = via.get("layers")
+        require(allowed is None or isinstance(allowed, (list, tuple)), "via layers must be a list")
+        accessible = {layer(s) for s in (allowed or [])}
+        signal_sites[net].append((point, accessible))
+        hits = {
+            lid for (n, lid), path in geometric.items() if n == net and path.distance(point) <= 1e-5
+        }
+        if len(hits) < 2:
+            continue
+        if not accessible:
+            missing.append(f"{net}: signal via layers unknown at {xy(via, k)} mm")
+            continue
+        joined = [lid for n, lid in geometric if n == net and lid in (hits & accessible)]
+        if len(joined) < 2:
+            continue
+        if explicit:
+            covered_here = {
+                layer(z[field])
+                for z in transitions
+                if z.get("net") == net and point.distance(Point(xy(z["at"], k))) <= 1e-5
+                for field in ("from", "to")
+            }
+            if not set(joined) <= covered_here:
+                missing.append(f"{net}: incomplete transitions at {xy(via, k)} mm")
+        elif len(joined) == 2:
+            transitions.append({"net": net, "at": via, "from": joined[0], "to": joined[1]})
+        else:
+            missing.append(f"{net}: specify multi-branch transitions at {xy(via, k)} mm")
     joins = []
     max_dist = d.get("max_stitch_distance")
     max_dist = None if max_dist is None else positive(max_dist, "max_stitch_distance") * k
@@ -160,12 +218,27 @@ def analyze(d, base=None):
             continue
         pos = xy(z["at"], k)
         record = {"net": net, "at_mm": pos, "from": a, "to": b}
+        record["signal_basis"] = "explicit" if explicit else "via_layers"
         joins.append(record)
-        if not all(
+        if a == b or not all(
             (net, lid) in geometric and geometric[net, lid].distance(Point(pos)) <= 1e-5
             for lid in (a, b)
         ):
             missing.append(f"{net}: transition endpoints not confirmed")
+            record["status"] = "unknown"
+            continue
+        spans = [s for point, s in signal_sites[net] if point.distance(Point(pos)) <= 1e-5]
+        if spans and not any({a, b} <= s for s in spans):
+            missing.append(f"{net}: signal via does not confirm both layers at {pos} mm")
+            record["status"] = "unknown"
+            continue
+        if isinstance(z["at"], dict) and "layers" in z["at"]:
+            claimed = z["at"]["layers"]
+            require(isinstance(claimed, (list, tuple)), "transition layers must be a list")
+            if not {a, b} <= {layer(s) for s in claimed}:
+                missing.append(f"{net}: declared span does not cover both layers at {pos} mm")
+                record["status"] = "unknown"
+                continue
         u, v = refs.get(a), refs.get(b)
         if None in (u, v) or copper(u) is None or copper(v) is None:
             record["status"] = "unknown"
@@ -179,6 +252,7 @@ def analyze(d, base=None):
             alerts.append(f"{net}: check different reference networks")
             continue
         candidates = []
+        at_point = Point(pos)
         for g in vias:
             if g.get("net") != planes[u]["net"] or not g.get("layers"):
                 continue
@@ -189,10 +263,9 @@ def analyze(d, base=None):
             r = positive(g["diameter"], "diameter") * k / 2
             hole = positive(g["hole"], "hole") * k / 2
             require(hole < r, "invalid annular ring")
-            pt = Point(xy(g, k))
-            ring = pt.buffer(r).difference(pt.buffer(hole))
-            if all(ring.intersection(copper(lid)).area > EPS for lid in (u, v)):
-                candidates.append((pt.distance(Point(pos)), list(pt.coords[0])))
+            center_xy = xy(g, k)
+            if all(ring_contact(lid, center_xy, r, hole) for lid in (u, v)):
+                candidates.append((Point(center_xy).distance(at_point), list(center_xy)))
         if not candidates:
             record["status"] = "unverified"
             missing.append(f"{net}: no stitching via verified on both references")
@@ -206,7 +279,10 @@ def analyze(d, base=None):
     for net, lid in groups:
         many[net].add(lid)
     for net, ids in many.items():
-        covered = {z[side] for z in joins if z["net"] == net for side in ("from", "to")}
+        covered = {
+            z[side] for z in joins if z["net"] == net and z["status"] != "unknown"
+            for side in ("from", "to")
+        }
         if len(ids) > 1 and not ids <= covered:
             missing.append(f"{net}: not all signal layers have a known transition")
     return {

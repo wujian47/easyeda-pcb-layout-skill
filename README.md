@@ -20,7 +20,7 @@
 |:---:|:---:|
 | [![RK3568-A1 正面，主控居中，内存在右侧](assets/rk3568-a1/front.png)](assets/rk3568-a1/front.png) | [![RK3568-A1 翻板后的背面，展示去耦电容与底层布线](assets/rk3568-a1/back.png)](assets/rk3568-a1/back.png) |
 
-[布局、供电与回流路径](references/rk3568-a1.md) · [开机与复位波形、353 组工况及供电估算](references/rk3568-a1-simulation.md)
+[实作方法与排错步骤](references/rk3568-workflow.md) · [布局、供电与回流路径](references/rk3568-a1.md) · [开机与复位波形、353 组工况及供电估算](references/rk3568-a1-simulation.md)
 
 ## 开始使用
 
@@ -40,6 +40,7 @@ $python = '..\.venv-pcb-tools\Scripts\python.exe'
 & $python -m pip install -r scripts/requirements.txt
 & $python scripts/return_path.py assets/return.json
 & $python tests/test_tools.py
+& $python tests/test_board_preflight.py
 ```
 
 Linux 和 macOS 可用以下命令。
@@ -49,18 +50,28 @@ python3 -m venv ../.venv-pcb-tools
 ../.venv-pcb-tools/bin/python -m pip install -r scripts/requirements.txt
 ../.venv-pcb-tools/bin/python scripts/return_path.py assets/return.json
 ../.venv-pcb-tools/bin/python tests/test_tools.py
+../.venv-pcb-tools/bin/python tests/test_board_preflight.py
 ```
 
 示例中的 CLK 走线在第一参考层上跨过 2 mm 的开槽。查看输出中的 `longest_gap_mm`、`alternate_mm` 和 `transitions`，分别核对缺口长度、另一参考层覆盖以及换层接地孔。
 
-## 七个计算工具
+只检查原理图转板与物理叠层时，可以直接用 Python 标准库运行合成案例。
+
+```sh
+python scripts/board_preflight.py assets/board-preflight.json
+```
+
+样例有 5 个逻辑引脚和 6 个实体焊盘。J1 的两个外壳脚共用 SH 编号。工具同时返回物理铜层顺序和层中心高度。自己的板如何取数，见[预检输入说明](references/pcb-tools.md#转板与物理叠层)。
+
+## 八个计算工具
 
 | 工具 | 检查内容 | 试用数据 |
 |---|---|---|
+| [转板预检](scripts/board_preflight.py) | 网表、共号焊盘、启用铜层与物理叠层 | [六层示例](assets/board-preflight.json) |
 | [器件碰撞](scripts/component_collision.py) | 本体、焊盘、板边、开槽和禁区 | [摆位](assets/placement.json) |
 | [布局评分](scripts/layout_score.py) | 按项目目标比较引脚距离、间距和对齐 | [目标](assets/placement.json) |
 | [差分阻抗](scripts/diff_impedance.py) | 微带线和带状线截面的二维准静态估算 | [截面](assets/impedance.json) |
-| [高速回流](scripts/return_path.py) | 参考铜缺口、线宽覆盖和换层回流 | [铜面](assets/return.json) |
+| [高速回流](scripts/return_path.py) | 参考铜缺口、线宽覆盖和换层回流 | [铜面](assets/return.json) · [线边缺口](assets/return-edge.json) |
 | [折角与尖峰](scripts/trace_corners.py) | 锐角、短台阶、尖峰和重叠 | [走线](assets/corners.json) |
 | [方案比较](scripts/compare_routes.py) | 先核验端点和检查回执，再比较可行方案 | [候选](assets/routes.json) |
 | [散热孔分布](scripts/via_distribution.py) | 偏心、孔间距和覆盖稀疏区 | [孔阵](assets/vias.json) |

@@ -62,11 +62,14 @@ def local_file(base, value, suffix):
     return (base / p).resolve()
 
 
-def expand(record, base):
+def expand(record, base, *, object_pairs_hook=None):
     require(isinstance(record, dict), "expected a JSON object")
     if "source" not in record:
         return record
-    data = json.loads(local_file(base, record["source"], ".json").read_text(encoding="utf-8-sig"))
+    data = json.loads(
+        local_file(base, record["source"], ".json").read_text(encoding="utf-8-sig"),
+        object_pairs_hook=object_pairs_hook,
+    )
     if isinstance(data, list):
         data = {"parts": data}
     require(isinstance(data, dict), "invalid source")
@@ -150,7 +153,7 @@ def digest(data):
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def main(tool, analyze):
+def main(tool, analyze, *, object_pairs_hook=None):
     parser = argparse.ArgumentParser(description=tool + " / local JSON, no editor access")
     parser.add_argument("input", nargs="?", default="-", help="JSON file or - for stdin")
     parser.add_argument("--unit", choices=("mil", "mm"), help="only for unlabelled data")
@@ -162,10 +165,10 @@ def main(tool, analyze):
         else:
             path = Path(args.input).resolve()
             base, raw = path.parent, path.read_bytes()
-        data = json.loads(raw.decode("utf-8-sig"))
+        data = json.loads(raw.decode("utf-8-sig"), object_pairs_hook=object_pairs_hook)
         if isinstance(data, list):
             data = {"parts": data}
-        data = expand(data, base)
+        data = expand(data, base, object_pairs_hook=object_pairs_hook)
         if args.unit:
             require(data.get("unit", args.unit) == args.unit, "unit conflict")
             data["unit"] = args.unit

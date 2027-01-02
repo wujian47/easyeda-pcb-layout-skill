@@ -141,6 +141,97 @@ class Section(unittest.TestCase):
 
 
 class Copper(unittest.TestCase):
+    def test_blind_signal_via_ignores_coincident_inaccessible_layer(self):
+        data = load("return")
+        data["vias"][0]["layers"] = [1, 15]
+        result = reference.analyze(data)
+        self.assertEqual(result["transitions"], [])
+        self.assertTrue(result["missing"])
+        data["transitions"] = [{"net": "CLK", "at": [8, 0], "from": 1, "to": 2}]
+        result = reference.analyze(data)
+        self.assertEqual(result["transitions"][0]["status"], "unknown")
+        self.assertTrue(any("signal via" in note for note in result["missing"]))
+
+    def test_missing_signal_layer_span_is_not_a_through_via(self):
+        data = load("return")
+        del data["vias"][0]["layers"]
+        result = reference.analyze(data)
+        self.assertFalse(result["transitions"])
+        self.assertTrue(any("via layers unknown" in note for note in result["missing"]))
+
+    def test_stacked_vias_infer_separate_valid_spans(self):
+        data = load("return")
+        data["lines"].append(dict(net="CLK", layer=15, width=0.14, points=[[8, 0], [8, 1]]))
+        data["references"]["15"] = 16
+        data["vias"][0]["layers"] = [1, 15]
+        data["vias"].append(dict(data["vias"][0], layers=[15, 16, 2]))
+        out = reference.analyze(data)
+        links = {frozenset([row["from"], row["to"]]) for row in out["transitions"]}
+        self.assertEqual(links, {frozenset(["1", "15"]), frozenset(["15", "2"])})
+
+    def test_missing_second_transition_at_different_point(self):
+        data = load("return")
+        data["lines"].append(dict(net="CLK", layer=1, width=0.14, points=[[9, 0], [9, 1]]))
+        data["vias"].append(dict(data["vias"][0], x=9))
+        data["transitions"] = [{"net": "CLK", "at": [8, 0], "from": 1, "to": 2}]
+        out = reference.analyze(data)
+        self.assertTrue(any("incomplete transitions" in note for note in out["missing"]))
+        data["transitions"].append(dict(data["transitions"][0], at=[9, 0]))
+        self.assertFalse(reference.analyze(data)["missing"])
+
+    def test_published_edge_example(self):
+        out = reference.analyze(load("return-edge"))
+        self.assertEqual(out["status"], "review")
+        row = out["segments"][0]
+        self.assertAlmostEqual(row["uncovered_mm"], 0)
+        self.assertAlmostEqual(row["uncovered_band_mm2"], 0.006)
+        self.assertEqual(len(row["band_gaps"]), 2)
+        for region in row["band_gaps"]:
+            self.assertTrue(region["edge_only"])
+            self.assertAlmostEqual(region["area_mm2"], 0.003)
+
+    def test_two_edge_gaps_with_clear_centerline(self):
+        # Synthetic twin antipads. The gap starts 0.04 mm off the center of a 0.127 mm track.
+        outer = [[-1, -1], [9, -1], [9, 2], [-1, 2]]
+        holes = [[[x, 0.04], [x + 0.25, 0.04], [x + 0.25, 0.5], [x, 0.5]] for x in (2, 6)]
+        data = {
+            "unit": "mm", "references": {"6": "5"}, "alternate": {"6": "7"},
+            "layer_order": [5, 6, 7],
+            "planes": {
+                "5": {"net": "GND", "connected": True, "polygons": [{"outer": outer, "holes": holes}]},
+                "7": {"net": "GND", "connected": True, "polygons": [{"outer": outer}]},
+            },
+            "lines": [
+                {"net": "P", "layer": "6", "width": 0.127, "points": [[0, 0], [8, 0]]},
+                {"net": "N", "layer": "6", "width": 0.127, "points": [[0, -0.33], [8, -0.33]]},
+            ],
+        }
+        out = reference.analyze(data)
+        self.assertEqual(out["status"], "review")
+        table = {s["net"]: s for s in out["segments"]}
+        self.assertEqual(table["N"]["band_gaps"], [])
+        p = table["P"]
+        self.assertAlmostEqual(p["uncovered_mm"], 0)
+        self.assertAlmostEqual(p["uncovered_band_mm2"], 2 * 0.25 * 0.0235)
+        self.assertEqual(len(p["band_gaps"]), 2)
+        for x, gap in zip((2, 6), p["band_gaps"]):
+            self.assertTrue(gap["edge_only"])
+            self.assertAlmostEqual(gap["bounds_mm"][0], x)
+            self.assertAlmostEqual(gap["area_mm2"], gap["alternate_mm2"])
+            sx, sy = gap["sample_mm"]
+            self.assertTrue(x < sx < x + 0.25 and 0.04 < sy < 0.0635)
+
+    def test_center_gap_and_missing_width_are_distinct(self):
+        data = load("return")
+        out = reference.analyze(data)
+        s = next(row for row in out["segments"] if row["uncovered_mm"] > 0)
+        self.assertFalse(s["band_gaps"][0]["edge_only"])
+        for line in data["lines"]:
+            line.pop("width", None)
+        out = reference.analyze(data)
+        self.assertTrue(out["missing"])
+        self.assertTrue(all(row["band_gaps"] is None for row in out["segments"]))
+
     def test_spike_and_step(self):
         r = corners.analyze(load("corners"))
         self.assertEqual(r["counts"], dict(acute=1, near_right=1, short_step=1, spike=1))
@@ -185,6 +276,34 @@ class Copper(unittest.TestCase):
         self.assertAlmostEqual(r["transitions"][0]["nearest_mm"], 0.7)
         d["vias"][1]["layers"] = [1, 15]
         self.assertEqual(reference.analyze(d)["transitions"][0]["status"], "unverified")
+
+    def test_ring_contacts_reused_within_one_board_only(self):
+        from unittest.mock import patch
+
+        from shapely.geometry.base import BaseGeometry
+
+        d = load("return")
+        via = d["vias"][0]
+        d["transitions"] = [
+            {"net": "CLK", "from": a, "to": b, "at": via}
+            for a, b in [(1, 2), (2, 1), (1, 2)]
+        ]
+        hits = []
+        original = BaseGeometry.intersection
+
+        def counted(geometry, other, *args, **kwargs):
+            if geometry.geom_type == "Polygon" and len(geometry.interiors) == 1:
+                hits.append(other)
+            return original(geometry, other, *args, **kwargs)
+
+        with patch.object(BaseGeometry, "intersection", counted):
+            result = reference.analyze(d)
+            self.assertEqual(len(hits), 2)
+            self.assertEqual([r["status"] for r in result["transitions"]], ["ring_contact"] * 3)
+            d["planes"]["16"]["polygons"] = []
+            result = reference.analyze(d)
+            self.assertEqual([r["status"] for r in result["transitions"]], ["unverified"] * 3)
+
 
     def test_width_not_just_center(self):
         d = load("return")
