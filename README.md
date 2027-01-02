@@ -4,9 +4,23 @@
 
 ## 案例 · 四层 SATA SSD
 
-[JLC04101H-3313 叠层顺序（1.0 mm）](references/sata-ssd.md#叠层顺序) · [接地孔选位、布线优化和 418 个过孔的扩孔复核](references/sata-ssd.md)
+**已打样，照片为未装配裸板。** 从成品对照布局图，查看 J1 的两组触点、主控 U1 的中央接地焊盘和两颗 NAND 的扇出。
 
-[![四层 SATA SSD 扩孔后的整板图，顶部为 SATA 接口，右侧为主控，下方为两颗 NAND](assets/sata-ssd/board.png)](references/sata-ssd.md)
+| 元件面实拍 | 背面实拍 |
+|:---:|:---:|
+| [![SATA SSD 裸板元件面，顶部为接口，下方为两组 NAND 焊盘](assets/sata-ssd/prototype-front.jpg)](assets/sata-ssd/prototype-front.jpg) | [![SATA SSD 裸板背面，可见过孔和底层走线](assets/sata-ssd/prototype-back.jpg)](assets/sata-ssd/prototype-back.jpg) |
+
+[布局与 418 个过孔的扩孔复核](references/sata-ssd.md) · [四层 3313 叠层](references/sata-ssd.md#叠层顺序) · [电源纹波、差分阻抗与 NAND 延时估算](references/sata-ssd-simulation.md)
+
+## 案例 · 六层 RK3568-A1
+
+**4 GB LPDDR4X 开发板，已完成设计复核，尚未实板验证。** 下图根据嘉立创 EDA 的铜层、阻焊、丝印和钻孔数据绘制。PCB 重新打开后复查为 0 飞线、0 项 PCB DRC。原理图另有 15 组供应商属性匹配警告。
+
+| 正面预览 | 背面预览 |
+|:---:|:---:|
+| [![RK3568-A1 正面，主控居中，内存在右侧](assets/rk3568-a1/front.png)](assets/rk3568-a1/front.png) | [![RK3568-A1 翻板后的背面，展示去耦电容与底层布线](assets/rk3568-a1/back.png)](assets/rk3568-a1/back.png) |
+
+[布局、供电与回流路径](references/rk3568-a1.md) · [开机与复位波形、353 组工况及供电估算](references/rk3568-a1-simulation.md)
 
 ## 开始使用
 

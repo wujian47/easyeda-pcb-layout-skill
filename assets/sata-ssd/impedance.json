@@ -1,0 +1,14 @@
+{
+  "unit": "mm",
+  "model": "microstrip",
+  "height": 0.0994,
+  "width": 0.119126,
+  "gap": 0.2032,
+  "thickness": 0.035,
+  "er": 4.1,
+  "mask": 0.01,
+  "mask_er": 3.3,
+  "target_ohm": 100,
+  "tolerance_pct": 10,
+  "resolution": 40
+}
